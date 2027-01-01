@@ -33,6 +33,17 @@ class TestCrop(unittest.TestCase):
         self.assertEqual(len(root.findall(".//{urn:test}hr")),3)
         self.assertIsNone(root.find(".//"+NS+"bounds"))
 
+    def test_unqualified_sensor_extension(self):
+        data = fixture([0, 10]).replace(
+            b"</extensions>", b'<sample xmlns="" unit="bpm">143</sample></extensions>'
+        )
+        payload, _ = cut(data, 0, 10)
+        point = ET.fromstring(payload).find(".//" + NS + "trkpt")
+        extensions = point.find(NS + "extensions")
+        self.assertEqual(extensions.findtext("sample"), "143")
+        self.assertEqual(extensions.find("sample").get("unit"), "bpm")
+        self.assertEqual(extensions.findtext("{urn:test}hr"), "143")
+
     def test_no_context(self):
         _, r=cut(fixture([0,10,20,30]),10,20,0)
         self.assertEqual(r["output_points"],2)

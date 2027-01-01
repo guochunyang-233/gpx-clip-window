@@ -37,8 +37,6 @@ def crop(data: bytes, start: dt.datetime, end: dt.datetime, context: int = 1):
     q = lambda name: f"{{{namespace}}}{name}" if namespace else name
     if namespace not in NS or root.tag != q("gpx"):
         raise ValueError("Expected a GPX 1.0 or 1.1 document")
-    if namespace:
-        ET.register_namespace("", namespace)
     total = kept = matched = segments = 0
     time_min = time_max = source_min = source_max = None
     for track in list(root.findall(q("trk"))):
@@ -85,6 +83,11 @@ def crop(data: bytes, start: dt.datetime, end: dt.datetime, context: int = 1):
         for bounds in metadata.findall(q("bounds")):
             metadata.remove(bounds)
     # Preserve recorded point values (including sensor extensions); do not interpolate.
+    if namespace:
+        # ElementTree omits xmlns="" resets under a default namespace. Use a
+        # prefix when a retained extension contains an unqualified element.
+        prefix = "gpx" if any(not el.tag.startswith("{") for el in root.iter()) else ""
+        ET.register_namespace(prefix, namespace)
     result = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     report = {
         "input_points": total, "output_points": kept, "in_window_points": matched,
