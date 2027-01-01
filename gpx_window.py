@@ -113,7 +113,7 @@ def main(argv=None) -> int:
         if args.output and args.input.resolve() == args.output.resolve():
             raise ValueError("Input and output must be different files")
         start = timestamp(args.start)
-        end = timestamp(args.end) if args.end else start + dt.timedelta(seconds=args.duration)
+        end = timestamp(args.end) if args.end is not None else start + dt.timedelta(seconds=args.duration)
         data = args.input.read_bytes()
         payload, report = crop(data, start, end, args.context)
         report.update({"input_bytes": len(data), "output_bytes": len(payload), "dry_run": args.dry_run})
