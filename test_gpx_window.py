@@ -71,6 +71,19 @@ class TestCrop(unittest.TestCase):
         _,r=cut(fixture([0,10,10,20]),10,10,0)
         self.assertEqual(r["output_points"],2)
 
+    def test_empty_end_is_a_usage_error(self):
+        script = Path(__file__).with_name("gpx_window.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.gpx"
+            path.write_bytes(fixture([0, 10]))
+            result = subprocess.run(
+                [sys.executable, str(script), str(path), "--start", BASE.isoformat(),
+                 "--end", "", "--dry-run"], capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("Invalid timestamp", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_cli(self):
         script=Path(__file__).with_name("gpx_window.py")
         with tempfile.TemporaryDirectory() as tmp:
